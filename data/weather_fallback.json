@@ -1,94 +1,116 @@
 {
- "verified_at": "2026-12-04T14:00:00+05:00",
+ "verified_at": "2026-12-05T08:00:00+05:00",
+ "snapshot_date": "2026-12-05",
  "location": "Ханты-Мансийск",
  "observed": {
-  "temperature_c": -15.8,
-  "wind": "З 1–3 м/с",
-  "humidity_pct": 86,
-  "pressure_mmhg": 767,
-  "source": "Ханты-Мансийский ЦГМС, 04.12.2026 14:00"
+  "temperature_c": -24.7,
+  "wind": "штиль 0",
+  "humidity_pct": 80,
+  "pressure_hpa": 1026.9,
+  "pressure_mmhg": 770.2,
+  "weather": "ледяные иглы {снег}",
+  "time": "2026-12-05T08:00:00+05:00",
+  "source": "Станция WMO 23933 (ВНИИГМИ-МЦД / pogodaiklimat.ru), 2026-12-05 08:00 местного"
  },
  "model_current": {
-  "time": "2026-12-04T14:45",
+  "time": "2026-12-05T10:15",
   "interval": 900,
-  "temperature_2m": -20.4,
-  "apparent_temperature": -25.0,
+  "temperature_2m": -25.7,
+  "relative_humidity_2m": 77,
+  "apparent_temperature": -30.7,
   "precipitation": 0.0,
+  "snowfall": 0.0,
+  "snow_depth": 0.19,
   "weather_code": 3,
-  "wind_speed_10m": 1.4,
-  "wind_gusts_10m": 2.4
+  "wind_speed_10m": 1.9,
+  "wind_direction_10m": 215,
+  "surface_pressure": 1022.4
  },
  "forecast": [
   {
-   "d": "2026-12-04",
-   "mn": -22.5,
-   "mx": -19.2,
-   "pr": 0.0,
-   "sn": 0.0
+   "date": "2026-12-05",
+   "min_c": -25.7,
+   "max_c": -19.3,
+   "precip_mm": 0.0,
+   "snow_cm": 0.0,
+   "precip_prob_pct": 0
   },
   {
-   "d": "2026-12-05",
-   "mn": -22.5,
-   "mx": -18.5,
-   "pr": 0.1,
-   "sn": 0.07
+   "date": "2026-12-06",
+   "min_c": -19.3,
+   "max_c": -12.5,
+   "precip_mm": 0.9,
+   "snow_cm": 0.56,
+   "precip_prob_pct": 72
   },
   {
-   "d": "2026-12-06",
-   "mn": -18.5,
-   "mx": -12.2,
-   "pr": 1.7,
-   "sn": 1.19
+   "date": "2026-12-07",
+   "min_c": -15.6,
+   "max_c": -7.9,
+   "precip_mm": 0.7,
+   "snow_cm": 0.56,
+   "precip_prob_pct": 73
   },
   {
-   "d": "2026-12-07",
-   "mn": -16.0,
-   "mx": -8.9,
-   "pr": 0.3,
-   "sn": 0.21
+   "date": "2026-12-08",
+   "min_c": -7.9,
+   "max_c": -1.1,
+   "precip_mm": 2.4,
+   "snow_cm": 1.68,
+   "precip_prob_pct": 78
   },
   {
-   "d": "2026-12-08",
-   "mn": -10.8,
-   "mx": -2.6,
-   "pr": 3.6,
-   "sn": 2.52
+   "date": "2026-12-09",
+   "min_c": -10.3,
+   "max_c": -3.0,
+   "precip_mm": 0.0,
+   "snow_cm": 0.0,
+   "precip_prob_pct": 18
   },
   {
-   "d": "2026-12-09",
-   "mn": -7.9,
-   "mx": -3.3,
-   "pr": 0.6,
-   "sn": 0.42
+   "date": "2026-12-10",
+   "min_c": -10.8,
+   "max_c": -8.3,
+   "precip_mm": 0.3,
+   "snow_cm": 0.21,
+   "precip_prob_pct": 10
   },
   {
-   "d": "2026-12-10",
-   "mn": -13.1,
-   "mx": -6.9,
-   "pr": 0.0,
-   "sn": 0.0
+   "date": "2026-12-11",
+   "min_c": -9.2,
+   "max_c": -6.3,
+   "precip_mm": 0.0,
+   "snow_cm": 0.0,
+   "precip_prob_pct": 6
   }
  ],
  "snow": {
   "synop_cm": [
    18,
-   19
+   18
   ],
   "openmeteo_cm": [
    19,
-   22
+   19
   ],
-  "station": "WMO 23933"
+  "station": "WMO 23933",
+  "measured_at": "2026-12-05T08:00:00+05:00",
+  "note": "сухой снег 10 баллов"
  },
  "river": {
   "name": "Иртыш",
   "level_cm": 188,
   "delta_cm": -6,
   "state": "ледостав",
-  "source": "ЦГМС ХМАО"
+  "source": "ЦГМС ХМАО",
+  "as_of": "2026-12-04"
  },
  "risk_episode": {
-  "dates": "2026-12-06..2026-12-08",
-  "note": "Оттепельный цикл: потепление до −2,6 °C 8.12 при осадках 3,6 мм; цикл оттепель→заморозок повышает риск наледи и схода снега."
- }
+  "dates": "2026-12-08..2026-12-09",
+  "note": "Оттепельный цикл: потепление до -1.1 °C 2026-12-08 при осадках 2.4 мм; цикл оттепель→заморозок повышает риск наледи и схода снега."
+ },
+ "sources": [
+  "Open-Meteo (модель, CC BY 4.0, некоммерческое использование)",
+  "Станция WMO 23933 — ВНИИГМИ-МЦД / pogodaiklimat.ru (наблюдения)"
+ ]
 }
