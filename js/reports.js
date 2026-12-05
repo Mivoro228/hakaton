@@ -15,7 +15,7 @@ function bindStars(root) {
     g.dataset.value = b.dataset.v; vib(4);
   }));
 }
-async function compress(file) {
+export async function compress(file) {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
@@ -110,5 +110,6 @@ export function legendHTML(counts, reports) {
   if (counts.stairs > 0) rows.push(`<div class="lg-row"><span class="sw stairs-sw"></span>Лестницы<span class="n">${counts.stairs}</span></div>`);
   rows.push(`<div class="lg-row"><span class="sw" style="background:#d92626"></span>Крыши — приоритет осмотра<span class="n">${counts.roof}</span></div>`);
   rows.push(`<div class="lg-row"><span class="sw" style="background:#f59e0b"></span>Ваши отметки (сессия)<span class="n">${reports.length}</span></div>`);
+  if (counts.done > 0) rows.push(`<div class="lg-row"><span class="sw" style="background:#16a34a"></span>Обработано службами<span class="n">${counts.done}</span></div>`);
   return rows.join('');
 }

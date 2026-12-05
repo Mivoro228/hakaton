@@ -1,4 +1,4 @@
-const state = { reports: [], forecastRating: null, seq: 0 };
+const state = { reports: [], forecastRating: null, seq: 0, crew: null };
 const urls = new Set();
 
 export function trackUrl(u) { urls.add(u); return u; }
@@ -26,9 +26,38 @@ export function rateReport(id, value) {
 }
 export function rateForecast(value) { state.forecastRating = value; return value; }
 export function getForecastRating() { return state.forecastRating; }
+
+export function crewStart(route, meta) {
+  state.crew = { route, idx: 0, done: {}, started_at: new Date().toISOString(), meta: meta || {}, finished: false };
+  return state.crew;
+}
+export function crewState() { return state.crew; }
+export function crewCurrent() {
+  const c = state.crew;
+  return c && !c.finished ? c.route[c.idx] || null : null;
+}
+export function crewComplete(pointId, photos, comment) {
+  const c = state.crew;
+  if (!c) return null;
+  c.done[pointId] = { photos: photos || [], comment: comment || '', at: new Date().toISOString() };
+  c.idx += 1;
+  if (c.idx >= c.route.length) { c.finished = true; c.finished_at = new Date().toISOString(); }
+  return c;
+}
+export function crewDoneIds() { return state.crew ? Object.keys(state.crew.done) : []; }
+export function crewAllDone() {
+  const all = new Set();
+  for (const id of crewDoneIds()) all.add(id);
+  return all;
+}
+export function crewReset() {
+  if (state.crew) Object.values(state.crew.done).forEach(d => (d.photos || []).forEach(releaseUrl));
+  state.crew = null;
+}
 export function clearSession() {
   state.reports.forEach(r => (r.photos || []).forEach(releaseUrl));
   state.reports = [];
   state.forecastRating = null;
+  crewReset();
 }
 addEventListener('pagehide', clearSession);

@@ -8,7 +8,9 @@ export class MapEngine {
     this.wrap = wrap; this.geo = geo; this.proj = proj; this.cb = cb;
     this.world = wrap.querySelector('#world'); this.tilesEl = wrap.querySelector('#tiles');
     this.ptsEl = wrap.querySelector('#pts'); this.svg = wrap.querySelector('#map');
-    this.reports = []; this.layers = { roof: true, ice: true, ped: true, reports: true };
+    this.reports = []; this.layers = { roof: true, ice: true, ped: true, reports: true, roofSnow: true };
+    this.role = 'pedestrian'; this.roofSnow = null;
+    this.crew = null; this.routeCoords = null; this.routeEls = []; this.doneIds = new Set();
     this.placing = false; this.tilePool = new Map(); this.markers = []; this.strips = []; this.clusters = [];
     this.BYID = {}; for (const b of geo.buildings) this.BYID[b[0]] = b;
     this._buildOverlay(); this._bind();
@@ -24,11 +26,81 @@ export class MapEngine {
     ['min', 'low', 'mid', 'high'].forEach((n, i) => { s += `<path class="bld p-${n}" d="${G[i].join('')}"/>`; });
     s += '</g><g id="L-roof" style="pointer-events:none">';
     ['low', 'mid', 'high'].forEach((n, i) => { s += `<path class="r-${n}" d="${G[i + 1].join('')}"/>`; });
-    s += '</g><path id="selbld" fill="none" stroke="#0b6bcb" style="display:none" pointer-events="none"/>';
+    s += '</g><g id="L-route" style="pointer-events:none"></g><g id="L-snow"></g><path id="selbld" fill="none" stroke="#0b6bcb" style="display:none" pointer-events="none"/>';
     if (this.geo.ped_d) s += `<g id="L-ped" style="pointer-events:none"><path d="${this.geo.ped_d}" fill="none" stroke="#94a3b8" stroke-width="4" stroke-dasharray="12 8" stroke-linecap="round" opacity=".8"/></g>`;
     this.svg.innerHTML = s;
     this.svg.setAttribute('viewBox', `0 0 ${this.geo.vw} ${this.geo.vh}`);
     this.selbld = this.svg.querySelector('#selbld');
+    this.snowG = this.svg.querySelector('#L-snow');
+    this.routeG = this.svg.querySelector('#L-route');
+    this.snowG.addEventListener('click', e => {
+      const id = e.target && e.target.dataset ? e.target.dataset.id : null;
+      if (id && this.BYID[id]) { this.select(this.BYID[id]); this.cb.onBuilding?.(this.BYID[id]); }
+    });
+  }
+  isPC() { return matchMedia('(min-width: 900px) and (pointer: fine)').matches; }
+  setCrew(crew, doneIds) {
+    this.crew = crew;
+    this.doneIds = doneIds || new Set();
+    if (!crew) { this.routeCoords = null; this.routeG.innerHTML = ''; }
+    this.drawRoute(); this.rebuildPoints();
+  }
+  setRouteGeometry(coords) { this.routeCoords = coords; this.drawRoute(); }
+  drawRoute() {
+    this.routeG.innerHTML = '';
+    if (!this.crew) return;
+    let pts = this.routeCoords;
+    if (!pts || !pts.length) pts = this.crew.route.map(p => [p.x, p.y]);
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+    const mk = (stroke, w, op) => {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      el.setAttribute('d', d); el.setAttribute('fill', 'none'); el.setAttribute('stroke', stroke);
+      el.setAttribute('stroke-width', w); el.setAttribute('stroke-opacity', op);
+      el.setAttribute('stroke-linecap', 'round'); el.setAttribute('stroke-linejoin', 'round');
+      el.setAttribute('vector-effect', 'non-scaling-stroke');
+      return el;
+    };
+    this.routeG.appendChild(mk('#ffffff', 9, 0.9));
+    this.routeG.appendChild(mk('#f59e0b', 5, 0.95));
+  }
+  nearestRoofPoint(x, y) {
+    let best = null, bd = 1e18;
+    for (const p of this.geo.points.roof || []) {
+      const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+  setRole(role) { this.role = role; this.svg.querySelector('#L-ped').style.display = (this.layers.ped && role === 'pedestrian') ? '' : 'none'; this.rebuildPoints(); }
+  setRoofSnow(data) { this.roofSnow = data; this.buildSnow(); }
+  buildSnow() {
+    this.snowG.innerHTML = '';
+    if (!this.isPC() || !this.layers.roofSnow || !this.roofSnow) return;
+    const picked = [];
+    for (const b of this.geo.buildings) {
+      const s = this.roofSnow[b[0]];
+      if (!s) continue;
+      if (s.l === 'low' && (b[7] || 0) < 1200) continue;
+      picked.push([b, s]);
+    }
+    picked.sort((a, c) => (c[1].h - a[1].h) || ((c[0][7] || 0) - (a[0][7] || 0)));
+    const frag = document.createDocumentFragment();
+    for (const [b, s] of picked.slice(0, 4000)) {
+      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', b[1]);
+      p.setAttribute('class', 'snowpath' + (s.l === 'low' ? ' snow-low' : ''));
+      p.setAttribute('fill', '#dbe9ff');
+      p.setAttribute('fill-opacity', Math.min(0.62, 0.10 + s.s / 50).toFixed(3));
+      p.setAttribute('stroke', s.l === 'high' ? '#ff5a5f' : s.l === 'medium' ? '#ffb020' : '#9fc2ec');
+      p.setAttribute('stroke-width', s.l === 'high' ? 1.8 : s.l === 'medium' ? 1.1 : 0.5);
+      p.setAttribute('stroke-opacity', s.l === 'low' ? 0.35 : 0.85);
+      p.dataset.id = b[0];
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      t.textContent = `Снег ≈ ${s.s} см · сход ${Math.round(s.h * 100)}%`;
+      p.appendChild(t);
+      frag.appendChild(p);
+    }
+    this.snowG.appendChild(frag);
   }
   _bind() {
     const ptrs = new Map(); let moved = 0, downT = 0, prevDist = 0, lastTap = 0;
@@ -90,6 +162,12 @@ export class MapEngine {
   scheduleCommit() { clearTimeout(this._commitT); this._commitT = setTimeout(() => this.commit(), 160); }
   commitIfDirty() { if (this.world.style.transform !== '') this.commit(); }
   lod() { this.svg.classList.toggle('z1', this.vb.w > 8600); this.svg.classList.toggle('z3', this.vb.w > 14000); }
+  snowStats() {
+    if (!this.roofSnow) return null;
+    let n = 0, sum = 0, maxShed = 0;
+    for (const b of this.geo.buildings) { const s = this.roofSnow[b[0]]; if (!s) continue; n++; sum += s.s; if (s.h > maxShed) maxShed = s.h; }
+    return n ? { count: n, avg_cm: +(sum / n).toFixed(1), max_shed_pct: Math.round(maxShed * 100) } : null;
+  }
   rebuildTiles() {
     const z = Math.max(10, Math.min(19, Math.round(Math.log2(this.proj.C / (256 * (this.cvb.w / this.wrap.clientWidth))))));
     const tm = this.proj.C / Math.pow(2, z), S0 = this.wrap.clientWidth / this.cvb.w, tp = tm * S0, pad = tm;
@@ -127,22 +205,27 @@ export class MapEngine {
   select(b) { this.selbld.setAttribute('d', b[1]); this.selbld.setAttribute('stroke-width', (3 / (this.wrap.clientWidth / this.vb.w)).toFixed(2)); this.selbld.style.display = ''; }
   clearSelect() { this.selbld.style.display = 'none'; }
   setReports(reports) { this.reports = reports; this.rebuildPoints(); }
-  setLayers(l) { this.layers = { ...this.layers, ...l }; this.svg.querySelector('#L-roof').style.display = this.layers.roof ? '' : 'none'; this.svg.querySelector('#L-ped').style.display = this.layers.ped ? '' : 'none'; this.rebuildPoints(); }
+  setLayers(l) { this.layers = { ...this.layers, ...l }; this.svg.querySelector('#L-roof').style.display = this.layers.roof ? '' : 'none'; this.svg.querySelector('#L-ped').style.display = (this.layers.ped && this.role === 'pedestrian') ? '' : 'none'; if ('roofSnow' in l) this.buildSnow(); this.rebuildPoints(); }
   iceStrips() {
     const a = [];
     if (this.layers.ice) {
-      for (const p of this.geo.points.bridge || []) a.push({ x: p.x, y: p.y, angle: p.angle ?? -35, len: 64, label: 'Мост — промерзает первым', kind: 'bridge', src: 'model' });
-      for (const s of this.geo.risk_segments || []) a.push({ ...s, src: 'named' });
+      for (const p of this.geo.points.bridge || []) a.push({ x: p.x, y: p.y, angle: p.angle ?? -35, len: 64, label: 'Мост — промерзает первым', kind: 'bridge', src: 'model', roles: ['pedestrian', 'driver'] });
+      for (const s of this.geo.risk_segments || []) a.push({ ...s, src: 'named', roles: s.id === 'pionerskaya' ? ['pedestrian'] : ['pedestrian', 'driver'] });
     }
-    if (this.layers.reports) for (const r of this.reports) if (ICE_KINDS.has(r.kind)) { const m = this.proj.llToMerc(r.lat, r.lon); a.push({ x: m.x, y: m.y, angle: -35, len: 60, label: r.kind_label || r.kind, kind: 'report', ref: r, src: 'session' }); }
-    return a;
+    if (this.layers.reports) for (const r of this.reports) if (ICE_KINDS.has(r.kind)) { const m = this.proj.llToMerc(r.lat, r.lon); a.push({ x: m.x, y: m.y, angle: -35, len: 60, label: r.kind_label || r.kind, kind: 'report', ref: r, src: 'session', roles: r.kind === 'road_ice' ? ['driver'] : ['pedestrian'] }); }
+    return a.filter(s => (s.roles || ['pedestrian', 'driver']).includes(this.role));
   }
   pointMarkers() {
     const a = [];
-    if (this.layers.roof) for (const p of this.geo.points.roof || []) a.push({ ...p, t: 'roof' });
-    if (this.layers.ice) for (const p of this.geo.points.step || []) a.push({ ...p, t: 'stairs' });
+    const routeIds = new Set(this.crew ? this.crew.route.map(p => p.id) : []);
+    if (this.layers.roof) for (const p of this.geo.points.roof || []) {
+      if (routeIds.has(p.id)) continue;
+      a.push({ ...p, t: this.doneIds.has(p.id) ? 'done' : 'roof' });
+    }
+    if (this.layers.ice && this.role === 'pedestrian') for (const p of this.geo.points.step || []) a.push({ ...p, t: 'stairs' });
     if (this.layers.reports) for (const r of this.reports) {
       if (ICE_KINDS.has(r.kind)) continue;
+      if (r.kind === 'stairs_ice' && this.role !== 'pedestrian') continue;
       const m = this.proj.llToMerc(r.lat, r.lon);
       a.push({ ...r, x: m.x, y: m.y, t: r.kind === 'stairs_ice' ? 'stairs' : (r.kind === 'roof_snow' || r.kind === 'icicle' ? 'roof' : 'report') });
     }
@@ -155,7 +238,20 @@ export class MapEngine {
     const cell = this.vb.w > 14000 ? 76 : 56, grid = new Map();
     pts.forEach(p => { const sx = (p.x - this.vb.x) * S, sy = (p.y - this.vb.y) * S; const key = Math.floor(sx / cell) + '_' + Math.floor(sy / cell); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(p); });
     this.clusters = [...grid.values()];
-    this.ptsEl.innerHTML = ''; this.markers = []; this.stripEls = [];
+    this.ptsEl.innerHTML = ''; this.markers = []; this.stripEls = []; this.routeEls = [];
+    if (this.crew) {
+      this.crew.route.forEach((p, i) => {
+        const el = document.createElement('div');
+        const done = this.doneIds.has(p.id);
+        const current = !this.crew.finished && i === this.crew.idx;
+        el.className = 'rbadge' + (done ? ' done' : current ? ' current' : '');
+        el.textContent = done ? '✓' : String(i + 1);
+        el.title = p.label || ('Точка ' + (i + 1));
+        el.onclick = ev => { ev.stopPropagation(); this.cb.onRoutePoint?.(p, i); };
+        this.ptsEl.appendChild(el);
+        this.routeEls.push({ el, p });
+      });
+    }
     for (const s of this.strips) {
       const el = document.createElement('div'); el.className = 'strip'; el.title = s.label;
       el.onclick = ev => { ev.stopPropagation(); this.cb.onIce?.(s); };
@@ -166,6 +262,7 @@ export class MapEngine {
       if (mem.length === 1) {
         const p = mem[0];
         if (p.t === 'stairs') { el.className = 'stairs'; el.innerHTML = STAIRS_SVG; el.title = 'Лестница'; }
+        else if (p.t === 'done') { el.className = 'pt done'; el.textContent = '✓'; el.title = 'Обработано в этой сессии'; }
         else if (p.t === 'roof') { el.className = 'pt roof'; el.textContent = '!'; el.title = 'Крыша — приоритет осмотра'; }
         else { el.className = 'pt rep'; el.textContent = '📷'; el.title = p.kind_label || p.kind; }
         el.onclick = ev => { ev.stopPropagation(); this.cb.onPoint?.(p); };
@@ -183,6 +280,12 @@ export class MapEngine {
       el.style.display = off ? 'none' : '';
       if (!off) { const w = Math.max(26, s.len * S); el.style.width = w + 'px'; el.style.transform = `translate(${sx - w / 2}px,${sy - 3}px) rotate(${s.angle}deg)`; }
     }
+    for (const { el, p } of this.routeEls) {
+      const sx = (p.x - this.vb.x) * S, sy = (p.y - this.vb.y) * S;
+      const off = sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40;
+      el.style.display = off ? 'none' : '';
+      if (!off) el.style.transform = `translate(${sx - 14}px,${sy - 14}px)`;
+    }
     for (const m of this.markers) {
       let sx = 0, sy = 0; for (const p of m.mem) { sx += (p.x - this.vb.x) * S; sy += (p.y - this.vb.y) * S; }
       sx /= m.mem.length; sy /= m.mem.length;
@@ -193,5 +296,5 @@ export class MapEngine {
   }
   setPlacing(on) { this.placing = on; this.wrap.classList.toggle('placing', on); }
   flyToLL(lat, lon, w = 700) { const m = this.proj.llToMerc(lat, lon); this.animateTo(m.x, m.y, w); }
-  counts() { return { roof: (this.geo.points.roof || []).length, stairs: (this.geo.points.step || []).length, ice: this.iceStrips().length, reports: this.reports.length }; }
+  counts() { return { roof: (this.geo.points.roof || []).length, stairs: (this.geo.points.step || []).length, ice: this.iceStrips().length, reports: this.reports.length, done: this.doneIds.size }; }
 }
