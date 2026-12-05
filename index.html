@@ -16,7 +16,11 @@
     <div class="summary">
       <span class="sum-item">Осадки <b id="sumPrecip">—</b></span>
       <span class="sum-sep"></span>
-      <span class="sum-item">Обледенение <b id="sumIce">—</b></span>
+      <span class="sum-item">Обледенение <b id="sumIce">—</b> <span class="sum-role" id="sumRole">тротуары</span></span>
+    </div>
+    <div class="seg" id="roleSeg">
+      <button data-role="pedestrian" class="on">Пешеход</button>
+      <button data-role="driver">Водитель</button>
     </div>
     <div class="chips">
       <span class="chip"><span class="d" style="background:#38bdf8"></span>Иртыш · ледостав</span>
@@ -31,9 +35,11 @@
     <button class="zbtn" id="zout" aria-label="Отдалить">－</button>
     <button class="zbtn" id="zfit" aria-label="Весь город">⛶</button>
   </div>
+  <button class="uibtn crew" id="crewBtn" title="Режим коммунальных служб"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5l6 6"/><path d="M17.5 6.5l-7 7"/><path d="M10.5 13.5l-3.2 3.2a3 3 0 000 4.2l.6.6a3 3 0 004.2 0l3.2-3.2z"/><path d="M4 20l2.5-2.5"/></svg> Маршрут служб</button>
   <button class="uibtn" id="styleBtn">💬 Стиль общения</button>
   <button class="uibtn primary" id="reportBtn">📷 Сообщить об опасности</button>
   <div id="legend" class="glass"><div class="lg-title">Легенда</div><div id="legendBody"></div></div>
+  <div id="roofPanel" class="glass"></div>
   <div id="placeBanner"><span>Нажмите на место опасности на карте</span><button id="placeCancel">Отмена</button></div>
   <div class="attrib">© Яндекс · © участники OpenStreetMap · ODbL · погода Open-Meteo/ЦГМС</div>
   <div id="backdrop"></div>
